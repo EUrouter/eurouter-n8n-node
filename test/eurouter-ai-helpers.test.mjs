@@ -184,10 +184,31 @@ test('The embedding model list keeps only models that can embed', () => {
 	assert.deepEqual(idsKept(EMBEDDING_MODELS_ONLY, MODELS), ['bge-m3']);
 });
 
-test('Workflows saved with the removed EEA option are limited to the EU', () => {
+test('A saved EEA choice is never widened to another region', () => {
 	assert.deepEqual(buildChatAdditionalParams({ routing: { dataResidency: 'eea' } }), {
-		provider: { data_residency: 'eu' },
+		provider: { data_residency: 'eea' },
 	});
+});
+
+test('Provider names work in any letter case', () => {
+	assert.deepEqual(buildChatAdditionalParams({ routing: { ignore: 'AWS-Bedrock, Mistral' } }), {
+		provider: { ignore: ['aws-bedrock', 'mistral'] },
+	});
+});
+
+test('EUrouterEmbeddingsClient sends at most 16 documents per request by default', async () => {
+	const batchSizes = [];
+	const client = new EUrouterEmbeddingsClient({
+		model: 'bge-m3',
+		request: async ({ body }) => {
+			batchSizes.push(body.input.length);
+			return { data: body.input.map(() => ({ embedding: [0.1] })) };
+		},
+	});
+
+	await client.embedDocuments(Array.from({ length: 20 }, (_, index) => `Document ${index}`));
+
+	assert.deepEqual(batchSizes, [16, 4]);
 });
 
 test('EUrouterEmbeddingsClient strips new lines unless the option is turned off', async () => {

@@ -69,7 +69,7 @@ export class EUrouterChatModel implements INodeType {
 				displayName: 'Model',
 				name: 'model',
 				type: 'options',
-				description: 'Which EUrouter model to use. The list is fetched live and shows the models that can chat. <a href="https://www.eurouter.ai/models" target="_blank">Browse all models</a>. Tip: append <code>:floor</code> for cheapest, <code>:nitro</code> for fastest, or <code>:free</code> where available.',
+				description: 'Which EUrouter model to use. The list is fetched live and shows the models that can chat. <a href="https://www.eurouter.ai/models" target="_blank">Browse all models</a>. Tip: switch the field to Expression to add <code>:floor</code> (cheapest) or <code>:nitro</code> (fastest) to a model name.',
 				typeOptions: {
 					loadOptions: {
 						routing: {
@@ -258,7 +258,8 @@ export class EUrouterChatModel implements INodeType {
 							{
 								name: 'European Union',
 								value: 'eu',
-								description: 'EU member states only',
+								description:
+									'Hosts in EUrouter\'s EU region. Some may also process data in Norway, Iceland, Liechtenstein or Switzerland.',
 							},
 							{
 								name: 'France Only',
@@ -286,7 +287,7 @@ export class EUrouterChatModel implements INodeType {
 						default: '',
 						placeholder: 'aws-bedrock',
 						description:
-							'Comma-separated denylist of provider slugs. These providers are never used.',
+							'Comma-separated provider slugs to leave out. Use the exact slugs from the <a href="https://www.eurouter.ai/docs/concepts/providers" target="_blank">provider list</a>, because an unknown name has no effect.',
 					},
 					{
 						displayName: 'Max Data Retention (Days)',
@@ -295,7 +296,7 @@ export class EUrouterChatModel implements INodeType {
 						default: -1,
 						typeOptions: { minValue: -1 },
 						description:
-							'Maximum number of days a provider may retain your request data. Use <code>0</code> for zero-retention providers only, <code>-1</code> for no limit.',
+							'Maximum number of days a provider may retain your request data. Use <code>0</code> for providers that EUrouter lists as zero retention, <code>-1</code> for no limit.',
 					},
 					{
 						displayName: 'Only Use Providers',
@@ -384,7 +385,7 @@ export class EUrouterChatModel implements INodeType {
 			maxRetries: options.maxRetries ?? 2,
 			presencePenalty: options.presencePenalty,
 			temperature: options.temperature,
-			timeout: options.timeout,
+			timeout: options.timeout ?? 360000,
 			topP: options.topP,
 			additionalParams:
 				Object.keys(additionalParams).length > 0 ? additionalParams : undefined,

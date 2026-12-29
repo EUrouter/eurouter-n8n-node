@@ -11,9 +11,9 @@ One credential and two nodes, with controls for where a request runs and which p
 
 ## Why EUrouter?
 
-- **Handled in Europe, by default.** You can limit a request to the EU, to one country (Germany or France) or to EU-owned hosts. Claude and GPT run in the EU regions of AWS and Microsoft, which are American companies. The EU-owned setting leaves those out.
+- **Handled in Europe, by default.** You can limit a request to one country (Germany or France) or to EU-owned hosts. Claude and GPT run in the EU regions of AWS and Microsoft, which are American companies. The EU-owned setting leaves those out.
 - **Privacy controls.** Limit how long a provider may keep your data, leave out providers that train on it, and choose the allowed providers per request.
-- **One API, every model.** Claude, DeepSeek, Mistral, Qwen, Llama, GPT-OSS, Kimi — all behind the same OpenAI-compatible interface.
+- **One API for 170+ AI models.** Claude, DeepSeek, Mistral, Qwen, Llama, GPT-OSS and Kimi, all behind the same OpenAI-compatible interface.
 - **Smart routing.** Sort by price, latency, throughput, or EUrouter's default health/price² score. Automatic failover across providers.
 - **Drop-in for n8n AI workflows.** Works as a sub-node for AI Agent, Basic LLM Chain, Question and Answer Chain, Summarization Chain, and any vector store.
 
@@ -30,17 +30,17 @@ A Chat Model sub-node that plugs into any n8n AI Agent or Chain. Exposes the ful
 - **Output:** `AiLanguageModel`
 - **Use with:** AI Agent, Basic LLM Chain, Q&A Chain, Summarization Chain, Sentiment Analysis, Information Extractor, anywhere a Chat Model is accepted
 - **Default model:** `claude-sonnet-4-6`
-- **Dynamic model list** — fetched live from `/models` so new releases appear without an update
+- **Dynamic model list**, fetched live from `/models` so new releases appear without an update
 
 ### EUrouter Embeddings
 
-An Embeddings sub-node for use with vector stores and RAG workflows. Exposes the **same provider routing and privacy controls** as the chat node — important, because embeddings often touch entire document corpora and are arguably more sensitive than chat from a data-residency standpoint.
+An Embeddings sub-node for use with vector stores and RAG workflows. Exposes the **same provider routing and privacy controls** as the chat node, because embeddings often touch entire document collections.
 
 - **Output:** `AiEmbedding`
 - **Use with:** Pinecone, Qdrant, Supabase, PGVector, Simple Vector Store, and any other vector store node
 - **Default model:** `bge-m3`
-- **Dimension override** — supported for models like Qwen3 Embedding (32–4096)
-- **Full routing controls** — data residency, EU-owned only, retention, training opt-out
+- **Dimension override**, supported for models like Qwen3 Embedding (32–4096)
+- **Full routing controls:** data residency, EU-owned only, retention, training opt-out
 
 ### EUrouter API credential
 
@@ -72,7 +72,7 @@ For Docker, mount the package into your custom extensions directory or use the [
 1. Get an API key at [your dashboard](https://www.eurouter.ai/dashboard/keys)
 2. In n8n, create a new credential of type **EUrouter API** and paste your key
 3. Add an **EUrouter Chat Model** node to your workflow
-4. Connect it to the **Language Model** input of an AI Agent or Chain
+4. Connect it to the **Chat Model** input of an AI Agent (called **Model** on a chain)
 5. Pick a model from the dropdown (the list is fetched live)
 
 That's it. n8n checks the key when you save it and shows an error if it is wrong.
@@ -104,7 +104,7 @@ That's it. n8n checks the key when you save it and shows an error if it is wrong
                                        model: mistral-large-3
 ```
 
-### Only EU-owned hosts in the EU
+### Only EU-owned hosts that EUrouter lists as zero retention
 
 In the **Provider Routing & Privacy** options of the Chat Model node:
 
@@ -113,7 +113,9 @@ In the **Provider Routing & Privacy** options of the Chat Model node:
 - **Max Data Retention (Days):** `0`
 - **Data Collection:** `Deny`
 
-EUrouter then uses only hosts that meet all four. If a model has no such host, the request is refused. `mistral-large-3` has one, Claude and GPT models don't.
+EUrouter then uses only hosts that pass all four settings, and refuses the request if a model has none. `mistral-large-3` and `gpt-oss-120b` work with these settings. Claude and OpenAI's closed GPT models don't.
+
+Hosts in the EU region may also process data in Norway, Iceland, Liechtenstein or Switzerland. Each model page on [eurouter.ai/models](https://www.eurouter.ai/models) lists its hosts.
 
 ---
 
@@ -128,8 +130,8 @@ EUrouter then uses only hosts that meet all four. If a model has no such host, t
 | Frequency Penalty | `0` | -2 to 2. Discourages repetition. |
 | Presence Penalty | `0` | -2 to 2. Encourages new topics. |
 | Maximum Number of Tokens | `-1` | Hard cap on output tokens. `-1` for model default. |
-| Response Format | `text` | Set to `json_object` for guaranteed-valid JSON. |
-| Timeout | `360000` ms | Per-request timeout (6 minutes default — long enough for reasoning models). |
+| Response Format | `text` | Set to `json_object` to ask for valid JSON. |
+| Timeout | `360000` ms | Per-request timeout (6 minutes by default). |
 | Max Retries | `2` | Retries on transient failures. |
 
 ### Routing
@@ -139,24 +141,23 @@ These map to EUrouter's [`provider` request parameters](https://www.eurouter.ai/
 | Option | Description |
 |---|---|
 | **Sort By** | `price`, `latency`, `throughput`, or default (health / price²) |
-| **Provider Order** | Comma-separated provider slugs to try in priority order — e.g. `scaleway,ovhcloud,ionos` |
+| **Provider Order** | Comma-separated provider slugs to try in priority order, e.g. `scaleway,ovhcloud,ionos` |
 | **Only Use Providers** | Whitelist. Comma-separated slugs. |
 | **Ignore Providers** | Blacklist. Comma-separated slugs. |
 | **Allow Fallbacks** | If `false`, fail instead of trying another provider on error |
 | **Data Residency** | `eu`, `de`, `fr`, or anywhere in Europe (default) |
 | **EU-Owned Providers Only** | Restrict to providers headquartered in the EEA |
-| **Max Data Retention (Days)** | `0` for zero retention, `-1` for no cap |
+| **Max Data Retention (Days)** | `0` for providers that EUrouter lists as zero retention, `-1` for no cap |
 | **Data Collection** | `allow` or `deny` providers from using your data for training |
 
 ### Model variants
 
-You can append modifiers to any model ID to influence routing:
+Switch the Model field to **Expression** to add one of these to a model ID:
 
-- `model-name:floor` — cheapest provider available
-- `model-name:nitro` — fastest provider available
-- `model-name:free` — only free providers (where applicable)
+- `model-name:floor`: cheapest provider available
+- `model-name:nitro`: fastest provider available
 
-Example: `claude-sonnet-4-6:nitro`.
+Example: `mistral-large-3:nitro`.
 
 ---
 
@@ -165,7 +166,7 @@ Example: `claude-sonnet-4-6:nitro`.
 | Option | Default | Description |
 |---|---|---|
 | **Model** | `bge-m3` | Dynamic dropdown of embedding models |
-| **Batch Size** | `512` | Documents per request (max 2048) |
+| **Batch Size** | `16` | Documents per request (max 2048). Some providers refuse more than 16. |
 | **Dimensions** | `0` | `0` = model default. Some models (e.g. Qwen3 Embedding) accept 32–4096. |
 | **Strip New Lines** | `true` | Strip newlines before embedding |
 | **Timeout** | `60000` ms | Per-request timeout |
@@ -174,7 +175,7 @@ Example: `claude-sonnet-4-6:nitro`.
 
 ## App Attribution
 
-EUrouter tracks usage by application via three optional HTTP headers — see [App Attribution](https://www.eurouter.ai/docs/concepts/app-attribution) in the docs.
+EUrouter tracks usage by application via three optional HTTP headers. See [App Attribution](https://www.eurouter.ai/docs/concepts/app-attribution) in the docs.
 
 **By default, this node attributes all traffic to n8n** so you don't need to do anything. You'll see your usage in EUrouter analytics under the n8n bucket.
 
@@ -195,19 +196,22 @@ Just fill in the fields when you create the credential. Leave them blank to keep
 ## Troubleshooting
 
 **The model dropdown is empty.**
-The dropdown is populated by `GET /models` on the EUrouter base URL. Check the credential is saved with a valid API key, then re-open the node — the dropdown re-fetches on load. Test the credential to confirm.
+The dropdown is populated by `GET /models` on the EUrouter base URL. Check that a credential is selected and that n8n can reach `api.eurouter.ai`, then open the node again.
 
 **Requests time out on long reasoning runs.**
-Increase **Timeout** in the node's Options. The default is 6 minutes — reasoning-heavy models (DeepSeek-R1, Claude with thinking enabled) can exceed this.
+Increase **Timeout** in the node's Options. The default is 6 minutes, and models that reason for long can exceed it.
 
 **An Agent with tool calls behaves oddly on a specific model.**
 Try a different provider with the **Provider Order** routing option, or pin a specific provider via **Only Use Providers**. Some providers have known quirks with specific models' tool-calling formats.
 
 **I'm getting rate-limited.**
-EUrouter applies per-key and per-provider rate limits. Use **Allow Fallbacks** (on by default) so requests roll over to the next provider, or upgrade your plan at [eurouter.ai](https://www.eurouter.ai).
+Your plan and your key can each have a limit. Check both in your [dashboard](https://www.eurouter.ai/dashboard/keys).
 
 **My usage isn't showing up in my own app's bucket in EUrouter analytics.**
 Check that you've set **App URL** and **App Title** in the credential. Without them, traffic is bucketed under n8n.
+
+**n8n says "Forbidden" after you set a routing option.**
+Not every model has a host that fits. The reason is below the error, and your key is fine.
 
 ---
 

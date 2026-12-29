@@ -121,10 +121,10 @@ export class EUrouterEmbeddings implements INodeType {
 					{
 						displayName: 'Batch Size',
 						name: 'batchSize',
-						default: 512,
+						default: 16,
 						typeOptions: { maxValue: 2048, minValue: 1 },
 						description:
-							'How many documents to embed in a single request. Larger is faster but uses more memory.',
+							'How many documents to embed in a single request. Larger is faster, but some providers refuse more than 16.',
 						type: 'number',
 					},
 					{
@@ -208,7 +208,8 @@ export class EUrouterEmbeddings implements INodeType {
 							{
 								name: 'European Union',
 								value: 'eu',
-								description: 'EU member states only',
+								description:
+									'Hosts in EUrouter\'s EU region. Some may also process data in Norway, Iceland, Liechtenstein or Switzerland.',
 							},
 							{
 								name: 'France Only',
@@ -237,7 +238,7 @@ export class EUrouterEmbeddings implements INodeType {
 						default: '',
 						placeholder: 'aws-bedrock',
 						description:
-							'Comma-separated denylist of provider slugs. These providers are never used.',
+							'Comma-separated provider slugs to leave out. Use the exact slugs from the <a href="https://www.eurouter.ai/docs/concepts/providers" target="_blank">provider list</a>, because an unknown name has no effect.',
 					},
 					{
 						displayName: 'Max Data Retention (Days)',
@@ -246,7 +247,7 @@ export class EUrouterEmbeddings implements INodeType {
 						default: -1,
 						typeOptions: { minValue: -1 },
 						description:
-							'Maximum number of days a provider may retain your embedding inputs. Use <code>0</code> for zero-retention providers only, <code>-1</code> for no limit.',
+							'Maximum number of days a provider may retain your embedding inputs. Use <code>0</code> for providers that EUrouter lists as zero retention, <code>-1</code> for no limit.',
 					},
 					{
 						displayName: 'Only Use Providers',
@@ -333,7 +334,7 @@ export class EUrouterEmbeddings implements INodeType {
 			},
 			routing,
 			stripNewLines: options.stripNewLines,
-			timeout: options.timeout,
+			timeout: options.timeout ?? 60000,
 		});
 
 		return {

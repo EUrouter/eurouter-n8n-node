@@ -107,7 +107,7 @@ export class EUrouterEmbeddingsClient {
 	constructor(options: EUrouterEmbeddingsClientOptions) {
 		this.options = options;
 		this.batchSize =
-			options.batchSize !== undefined && options.batchSize > 0 ? options.batchSize : 512;
+			options.batchSize !== undefined && options.batchSize > 0 ? options.batchSize : 16;
 	}
 
 	async embedDocuments(documents: string[]): Promise<number[][]> {
@@ -183,9 +183,7 @@ function buildProviderParams(routing: EUrouterChatRouting): Record<string, unkno
 	if (routing.only) provider.only = splitProviderList(routing.only);
 	if (routing.ignore) provider.ignore = splitProviderList(routing.ignore);
 	if (routing.allowFallbacks === false) provider.allow_fallbacks = false;
-	if (routing.dataResidency) {
-		provider.data_residency = routing.dataResidency === 'eea' ? 'eu' : routing.dataResidency;
-	}
+	if (routing.dataResidency) provider.data_residency = routing.dataResidency;
 	if (routing.euOwned) provider.eu_owned = true;
 	if (routing.maxRetentionDays !== undefined && routing.maxRetentionDays >= 0) {
 		provider.max_retention_days = routing.maxRetentionDays;
@@ -198,7 +196,7 @@ function buildProviderParams(routing: EUrouterChatRouting): Record<string, unkno
 function splitProviderList(value: string): string[] | undefined {
 	const items = value
 		.split(',')
-		.map((item) => item.trim())
+		.map((item) => item.trim().toLowerCase())
 		.filter((item) => item.length > 0);
 
 	return items.length > 0 ? items : undefined;
