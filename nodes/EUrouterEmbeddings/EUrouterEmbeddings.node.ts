@@ -58,7 +58,7 @@ export class EUrouterEmbeddings implements INodeType {
 		properties: [
 			{
 				displayName:
-					'Embeddings often touch entire document corpora, so the <b>Provider Routing & Privacy</b> options below let you pin a country, EU-owned providers only, zero retention, and no training-data collection.',
+					'Embeddings often touch entire document corpora, so the <b>Provider Routing & Privacy</b> options below let you pin a country, EU-owned providers only, a retention limit, and no training-data collection.',
 				name: 'eUrouterEmbeddingsNotice',
 				type: 'notice',
 				default: '',
@@ -124,7 +124,7 @@ export class EUrouterEmbeddings implements INodeType {
 						default: 16,
 						typeOptions: { maxValue: 2048, minValue: 1 },
 						description:
-							'How many documents to embed in a single request. Larger is faster, but some providers refuse more than 16.',
+							'How many documents to embed in a single request. Larger is faster, but some providers refuse large batches.',
 						type: 'number',
 					},
 					{
@@ -238,7 +238,7 @@ export class EUrouterEmbeddings implements INodeType {
 						default: '',
 						placeholder: 'aws-bedrock',
 						description:
-							'Comma-separated provider slugs to leave out. Use the exact slugs from the <a href="https://www.eurouter.ai/docs/concepts/providers" target="_blank">provider list</a>, because an unknown name has no effect.',
+							'Comma-separated provider slugs to leave out. An unknown name has no effect, so <a href="https://www.eurouter.ai/docs/guides/organization-policy#find-a-providers-slug" target="_blank">look up the exact slug</a> first.',
 					},
 					{
 						displayName: 'Max Data Retention (Days)',
@@ -247,7 +247,7 @@ export class EUrouterEmbeddings implements INodeType {
 						default: -1,
 						typeOptions: { minValue: -1 },
 						description:
-							'Maximum number of days a provider may retain your embedding inputs. Use <code>0</code> for providers that EUrouter lists as zero retention, <code>-1</code> for no limit.',
+							'Maximum number of days a provider may retain your embedding inputs. <code>0</code> uses EUrouter\'s zero-retention flag. Some flagged providers still keep prompts for a short time, so check the provider\'s page. Use <code>-1</code> for no limit.',
 					},
 					{
 						displayName: 'Only Use Providers',
@@ -256,7 +256,7 @@ export class EUrouterEmbeddings implements INodeType {
 						default: '',
 						placeholder: 'mistral,scaleway',
 						description:
-							'Comma-separated allowlist of provider slugs. EUrouter will fail rather than route outside this list.',
+							'Comma-separated allowlist of provider slugs. EUrouter will fail rather than route outside this list. Empty means no limit.',
 					},
 					{
 						displayName: 'Provider Order',
@@ -265,7 +265,7 @@ export class EUrouterEmbeddings implements INodeType {
 						default: '',
 						placeholder: 'scaleway,ovhcloud,ionos',
 						description:
-							'Comma-separated provider slugs to try in priority order. See <a href="https://www.eurouter.ai/docs/concepts/providers" target="_blank">all providers</a>.',
+							'Comma-separated provider slugs to try in priority order. <a href="https://www.eurouter.ai/docs/guides/organization-policy#find-a-providers-slug" target="_blank">Find a slug</a>.',
 					},
 					{
 						displayName: 'Sort By',

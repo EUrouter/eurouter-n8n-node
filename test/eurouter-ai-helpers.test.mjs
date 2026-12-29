@@ -225,3 +225,28 @@ test('EUrouterEmbeddingsClient strips new lines unless the option is turned off'
 
 	assert.deepEqual(inputs, ['first line', 'first\nline']);
 });
+
+test('A custom app title is sent only together with a custom app URL', () => {
+	const headers = createEUrouterDefaultHeaders({ appTitle: 'Client portal' });
+
+	assert.equal(headers['HTTP-Referer'], 'https://n8n.io');
+	assert.equal(headers['X-EUrouter-Title'], 'n8n');
+});
+
+test('App attribution headers contain only characters that HTTP headers accept', () => {
+	const headers = createEUrouterDefaultHeaders({
+		appUrl: 'https://portal.example.com',
+		appTitle: 'Asystent Łódź 助手',
+	});
+
+	assert.equal(headers['X-EUrouter-Title'], 'Asystent odz');
+	assert.doesNotThrow(() => new Headers(headers));
+});
+
+test('An allowlist without a provider name is refused instead of ignored', () => {
+	assert.throws(
+		() => buildChatAdditionalParams({ routing: { only: ' , ' } }),
+		/Only Use Providers has no provider name/,
+	);
+	assert.deepEqual(buildChatAdditionalParams({ routing: { only: '' } }), {});
+});

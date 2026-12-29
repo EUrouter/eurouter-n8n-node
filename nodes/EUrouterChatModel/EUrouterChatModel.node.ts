@@ -60,7 +60,7 @@ export class EUrouterChatModel implements INodeType {
 		properties: [
 			{
 				displayName:
-					'Every request is handled in Europe. Use the <b>Provider Routing & Privacy</b> options below to lock down to a specific country, EU-owned providers only, zero data retention, or no training-data collection.',
+					'Every request is handled in Europe. Use the <b>Provider Routing & Privacy</b> options below to lock down to a specific country, EU-owned providers only, a retention limit, or no training-data collection.',
 				name: 'eUrouterNotice',
 				type: 'notice',
 				default: '',
@@ -287,7 +287,7 @@ export class EUrouterChatModel implements INodeType {
 						default: '',
 						placeholder: 'aws-bedrock',
 						description:
-							'Comma-separated provider slugs to leave out. Use the exact slugs from the <a href="https://www.eurouter.ai/docs/concepts/providers" target="_blank">provider list</a>, because an unknown name has no effect.',
+							'Comma-separated provider slugs to leave out. An unknown name has no effect, so <a href="https://www.eurouter.ai/docs/guides/organization-policy#find-a-providers-slug" target="_blank">look up the exact slug</a> first.',
 					},
 					{
 						displayName: 'Max Data Retention (Days)',
@@ -296,7 +296,7 @@ export class EUrouterChatModel implements INodeType {
 						default: -1,
 						typeOptions: { minValue: -1 },
 						description:
-							'Maximum number of days a provider may retain your request data. Use <code>0</code> for providers that EUrouter lists as zero retention, <code>-1</code> for no limit.',
+							'Maximum number of days a provider may retain your request data. <code>0</code> uses EUrouter\'s zero-retention flag. Some flagged providers still keep prompts for a short time, so check the provider\'s page. Use <code>-1</code> for no limit.',
 					},
 					{
 						displayName: 'Only Use Providers',
@@ -305,7 +305,7 @@ export class EUrouterChatModel implements INodeType {
 						default: '',
 						placeholder: 'mistral,scaleway',
 						description:
-							'Comma-separated allowlist of provider slugs. EUrouter will fail rather than route outside this list.',
+							'Comma-separated allowlist of provider slugs. EUrouter will fail rather than route outside this list. Empty means no limit.',
 					},
 					{
 						displayName: 'Provider Order',
@@ -314,7 +314,7 @@ export class EUrouterChatModel implements INodeType {
 						default: '',
 						placeholder: 'scaleway,ovhcloud,ionos',
 						description:
-							'Comma-separated provider slugs to try in priority order. See <a href="https://www.eurouter.ai/docs/concepts/providers" target="_blank">all providers</a>.',
+							'Comma-separated provider slugs to try in priority order. <a href="https://www.eurouter.ai/docs/guides/organization-policy#find-a-providers-slug" target="_blank">Find a slug</a>.',
 					},
 					{
 						displayName: 'Sort By',
@@ -381,7 +381,7 @@ export class EUrouterChatModel implements INodeType {
 			defaultHeaders: createEUrouterDefaultHeaders(credentials),
 			frequencyPenalty: options.frequencyPenalty,
 			maxTokens:
-				options.maxTokens !== undefined && options.maxTokens >= 0 ? options.maxTokens : undefined,
+				options.maxTokens !== undefined && options.maxTokens > 0 ? options.maxTokens : undefined,
 			maxRetries: options.maxRetries ?? 2,
 			presencePenalty: options.presencePenalty,
 			temperature: options.temperature,

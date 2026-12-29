@@ -10,9 +10,12 @@ All notable changes to this project will be documented in this file.
 - Removed the Data Residency option "European Economic Area", because EUrouter refuses every request that uses it. If a workflow still has it, choose another option.
 - The Chat Model list shows only models that can chat, and the Embeddings list only models that can embed.
 - A management key now gives a clear message, because it can't call models.
-- Embeddings are sent 16 documents at a time by default instead of 512, because some providers refuse more. Raise Batch Size if your provider allows it, for fewer requests.
+- Embeddings are sent 16 documents at a time by default instead of 512, because some providers refuse large batches. Raise Batch Size if your provider allows it, for fewer requests.
 - Strip New Lines and the timeouts now use the defaults that the node shows. Existing vector stores keep working. Index again if you want all vectors made the same way.
-- Provider names work in any letter case.
+- Provider names work in any letter case, and an Only Use Providers list without a name gives an error instead of no limit.
+- An App Title with letters such as Ł no longer breaks chats. It is now used only together with an App URL.
+- A token limit of 0 now means the model's default.
+- The texts now say that app names can appear in EUrouter's public rankings, and what the retention setting does.
 
 ### Changed
 

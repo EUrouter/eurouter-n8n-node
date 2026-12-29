@@ -71,9 +71,13 @@ const DEFAULT_HEADERS = {
 export function createEUrouterDefaultHeaders(
 	credentials?: Pick<EUrouterCredentialData, 'appUrl' | 'appTitle' | 'appCategories'>,
 ): Record<string, string> {
+	const customAppUrl = normalizeHeaderValue(credentials?.appUrl, '');
+
 	return {
-		'HTTP-Referer': normalizeHeaderValue(credentials?.appUrl, DEFAULT_HEADERS['HTTP-Referer']),
-		'X-EUrouter-Title': normalizeHeaderValue(credentials?.appTitle, DEFAULT_HEADERS['X-EUrouter-Title']),
+		'HTTP-Referer': customAppUrl || DEFAULT_HEADERS['HTTP-Referer'],
+		'X-EUrouter-Title': customAppUrl
+			? normalizeHeaderValue(credentials?.appTitle, DEFAULT_HEADERS['X-EUrouter-Title'])
+			: DEFAULT_HEADERS['X-EUrouter-Title'],
 		'X-EUrouter-Categories': normalizeHeaderValue(
 			credentials?.appCategories,
 			DEFAULT_HEADERS['X-EUrouter-Categories'],
@@ -180,7 +184,11 @@ function buildProviderParams(routing: EUrouterChatRouting): Record<string, unkno
 
 	if (routing.sort) provider.sort = routing.sort;
 	if (routing.order) provider.order = splitProviderList(routing.order);
-	if (routing.only) provider.only = splitProviderList(routing.only);
+	if (routing.only) {
+		provider.only = splitProviderList(routing.only);
+
+		if (!provider.only) throw new Error('Only Use Providers has no provider name');
+	}
 	if (routing.ignore) provider.ignore = splitProviderList(routing.ignore);
 	if (routing.allowFallbacks === false) provider.allow_fallbacks = false;
 	if (routing.dataResidency) provider.data_residency = routing.dataResidency;
@@ -203,9 +211,9 @@ function splitProviderList(value: string): string[] | undefined {
 }
 
 function normalizeHeaderValue(value: string | undefined, fallback: string): string {
-	const trimmedValue = value?.trim();
+	const headerSafeValue = value?.normalize('NFKD').replace(/[^\x20-\x7e]/g, '').trim();
 
-	return trimmedValue && trimmedValue.length > 0 ? trimmedValue : fallback;
+	return headerSafeValue || fallback;
 }
 
 function chunk<T>(items: T[], size: number): T[][] {
