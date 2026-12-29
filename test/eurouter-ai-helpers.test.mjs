@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+	CHAT_MODELS_ONLY,
+	EMBEDDING_MODELS_ONLY,
 	buildChatAdditionalParams,
 	createEUrouterDefaultHeaders,
 	EUrouterEmbeddingsClient,
@@ -130,7 +132,7 @@ test('EUrouterEmbeddingsClient includes provider routing in embedding requests',
 		routing: {
 			sort: 'latency',
 			only: 'mistral, scaleway',
-			dataResidency: 'eea',
+			dataResidency: 'eu',
 			euOwned: true,
 			maxRetentionDays: 0,
 			dataCollection: 'deny',
@@ -152,10 +154,53 @@ test('EUrouterEmbeddingsClient includes provider routing in embedding requests',
 		provider: {
 			sort: 'latency',
 			only: ['mistral', 'scaleway'],
-			data_residency: 'eea',
+			data_residency: 'eu',
 			eu_owned: true,
 			max_retention_days: 0,
 			data_collection: 'deny',
 		},
 	});
+});
+
+function idsKept(filter, models) {
+	const expression = filter.replace(/^=\{\{/, '').replace(/\}\}$/, '');
+	const keeps = new Function('$responseItem', `return ${expression}`);
+
+	return models.filter((model) => keeps(model)).map((model) => model.id);
+}
+
+const MODELS = [
+	{ id: 'mistral-large-3', supported_api_endpoints: ['chat.completions', 'responses'] },
+	{ id: 'bge-m3', supported_api_endpoints: ['embeddings'] },
+	{ id: 'bge-reranker-v2-m3', supported_api_endpoints: ['rerank'] },
+	{ id: 'openai/whisper-large-v3', supported_api_endpoints: ['audio.transcriptions'] },
+];
+
+test('The chat model list keeps only models that can chat', () => {
+	assert.deepEqual(idsKept(CHAT_MODELS_ONLY, MODELS), ['mistral-large-3']);
+});
+
+test('The embedding model list keeps only models that can embed', () => {
+	assert.deepEqual(idsKept(EMBEDDING_MODELS_ONLY, MODELS), ['bge-m3']);
+});
+
+test('Workflows saved with the removed EEA option are limited to the EU', () => {
+	assert.deepEqual(buildChatAdditionalParams({ routing: { dataResidency: 'eea' } }), {
+		provider: { data_residency: 'eu' },
+	});
+});
+
+test('EUrouterEmbeddingsClient strips new lines unless the option is turned off', async () => {
+	const inputs = [];
+	const request = async ({ body }) => {
+		inputs.push(...body.input);
+		return { data: [{ embedding: [0.1] }] };
+	};
+
+	await new EUrouterEmbeddingsClient({ model: 'bge-m3', request }).embedQuery('first\nline');
+	await new EUrouterEmbeddingsClient({ model: 'bge-m3', stripNewLines: false, request }).embedQuery(
+		'first\nline',
+	);
+
+	assert.deepEqual(inputs, ['first line', 'first\nline']);
 });

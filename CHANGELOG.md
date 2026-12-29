@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.2] - 2026-12-29
+
+### Fixed
+
+- n8n no longer shows an error for a correct EUrouter key. The key check now uses `/key` instead of `/credits`, which only accepts management keys.
+- Removed the Data Residency option "European Economic Area", because EUrouter refused every request that used it. Workflows saved with it are now limited to the European Union.
+- The Chat Model list shows only models that can chat, and the Embeddings list only models that can embed.
+- Strip New Lines is now on by default, as the node already said.
+
+### Changed
+
+- New icon and updated texts and examples. The base URL is now `https://api.eurouter.ai/v1`; the old one keeps working.
+
+## [1.2.1] - 2026-04-15
+
+### Changed
+
+- Removed emojis and unused routing code after n8n's review.
+
 ## [1.2.0] - 2026-04-08
 
 ### Added

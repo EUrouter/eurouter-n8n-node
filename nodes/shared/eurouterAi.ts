@@ -56,6 +56,12 @@ export interface EUrouterEmbeddingsClientOptions {
 	request: (request: EUrouterEmbeddingsRequest) => Promise<EUrouterEmbeddingsResponse>;
 }
 
+export const CHAT_MODELS_ONLY =
+	'={{!$responseItem.supported_api_endpoints || $responseItem.supported_api_endpoints.includes("chat.completions")}}';
+
+export const EMBEDDING_MODELS_ONLY =
+	'={{!$responseItem.supported_api_endpoints || $responseItem.supported_api_endpoints.includes("embeddings")}}';
+
 const DEFAULT_HEADERS = {
 	'HTTP-Referer': 'https://n8n.io',
 	'X-EUrouter-Title': 'n8n',
@@ -148,7 +154,7 @@ export class EUrouterEmbeddingsClient {
 	}
 
 	private normalizeInputs(documents: string[]): string[] {
-		if (!this.options.stripNewLines) {
+		if (this.options.stripNewLines === false) {
 			return documents;
 		}
 
@@ -177,7 +183,9 @@ function buildProviderParams(routing: EUrouterChatRouting): Record<string, unkno
 	if (routing.only) provider.only = splitProviderList(routing.only);
 	if (routing.ignore) provider.ignore = splitProviderList(routing.ignore);
 	if (routing.allowFallbacks === false) provider.allow_fallbacks = false;
-	if (routing.dataResidency) provider.data_residency = routing.dataResidency;
+	if (routing.dataResidency) {
+		provider.data_residency = routing.dataResidency === 'eea' ? 'eu' : routing.dataResidency;
+	}
 	if (routing.euOwned) provider.eu_owned = true;
 	if (routing.maxRetentionDays !== undefined && routing.maxRetentionDays >= 0) {
 		provider.max_retention_days = routing.maxRetentionDays;

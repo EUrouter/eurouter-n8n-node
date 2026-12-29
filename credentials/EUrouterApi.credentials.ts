@@ -63,7 +63,7 @@ export class EUrouterApi implements ICredentialType {
 			displayName: 'Base URL',
 			name: 'url',
 			type: 'hidden',
-			default: 'https://api.eurouter.ai/api/v1',
+			default: 'https://api.eurouter.ai/v1',
 		},
 	];
 
@@ -79,7 +79,7 @@ export class EUrouterApi implements ICredentialType {
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL: '={{ $credentials.url }}',
-			url: '/credits',
+			url: '/key',
 			method: 'GET',
 		},
 		rules: [

@@ -7,6 +7,7 @@ import {
 } from 'n8n-workflow';
 import {
 	createEUrouterDefaultHeaders,
+	EMBEDDING_MODELS_ONLY,
 	EUrouterEmbeddingsClient,
 	type EUrouterChatRouting,
 	type EUrouterCredentialData,
@@ -21,7 +22,7 @@ export class EUrouterEmbeddings implements INodeType {
 		group: ['transform'],
 		version: [1],
 		description:
-			'European embeddings for RAG, semantic search, and vector stores. Full GDPR-friendly routing controls.',
+			'Embeddings for RAG, semantic search and vector stores, handled in Europe',
 		defaults: {
 			name: 'EUrouter Embeddings',
 		},
@@ -86,7 +87,7 @@ export class EUrouterEmbeddings implements INodeType {
 									{
 										type: 'filter',
 										properties: {
-											pass: "={{$responseItem.id.includes('embed') || $responseItem.id.includes('bge') || $responseItem.id.includes('e5-') || $responseItem.id.includes('paraphrase') || $responseItem.id.includes('titan-') || ($responseItem.architecture && $responseItem.architecture.modality && $responseItem.architecture.modality.includes('embedding'))}}",
+											pass: EMBEDDING_MODELS_ONLY,
 										},
 									},
 									{
@@ -200,14 +201,9 @@ export class EUrouterEmbeddings implements INodeType {
 						description: 'Restrict embedding computation to providers physically located in the chosen region',
 						options: [
 							{
-								name: 'Any EU (Default)',
+								name: 'Any in Europe (Default)',
 								value: '',
 								description: 'Any provider in EUrouter\'s European pool',
-							},
-							{
-								name: 'European Economic Area',
-								value: 'eea',
-								description: 'EU plus Iceland, Liechtenstein, and Norway',
 							},
 							{
 								name: 'European Union',
@@ -239,7 +235,7 @@ export class EUrouterEmbeddings implements INodeType {
 						name: 'ignore',
 						type: 'string',
 						default: '',
-						placeholder: 'nebius',
+						placeholder: 'aws-bedrock',
 						description:
 							'Comma-separated denylist of provider slugs. These providers are never used.',
 					},
@@ -266,7 +262,7 @@ export class EUrouterEmbeddings implements INodeType {
 						name: 'order',
 						type: 'string',
 						default: '',
-						placeholder: 'scaleway,nebius,tensorix',
+						placeholder: 'scaleway,ovhcloud,ionos',
 						description:
 							'Comma-separated provider slugs to try in priority order. See <a href="https://www.eurouter.ai/docs/concepts/providers" target="_blank">all providers</a>.',
 					},

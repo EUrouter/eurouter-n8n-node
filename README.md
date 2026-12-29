@@ -1,8 +1,8 @@
 # n8n-nodes-eurouter
 
-The official [n8n](https://n8n.io/) community node for [EUrouter](https://www.eurouter.ai) — a European AI gateway giving you access to **100+ EU-hosted, GDPR-friendly AI models** through a single OpenAI-compatible API.
+The official [n8n](https://n8n.io/) community node for [EUrouter](https://www.eurouter.ai), a European AI gateway: one API for 170+ AI models, with every request handled in Europe.
 
-One credential. Two nodes. Every major open and proprietary model, served from European infrastructure (Scaleway, OVHcloud, Nebius, Mistral AI, and more) with full data-residency and provider-routing controls.
+One credential and two nodes, with controls for where a request runs and which provider serves it.
 
 [![npm version](https://img.shields.io/npm/v/n8n-nodes-eurouter.svg)](https://www.npmjs.com/package/n8n-nodes-eurouter)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -11,8 +11,8 @@ One credential. Two nodes. Every major open and proprietary model, served from E
 
 ## Why EUrouter?
 
-- **EU data residency, by default.** All inference is routed through European providers. Optionally restrict to a specific country (DE, FR), the EEA, or providers headquartered in the EEA.
-- **GDPR-friendly.** Configurable retention windows, opt-out of training data collection, and per-request provider whitelists.
+- **Handled in Europe, by default.** You can limit a request to the EU, to one country (Germany or France) or to EU-owned hosts. Claude and GPT run in the EU regions of AWS and Microsoft, which are American companies. The EU-owned setting leaves those out.
+- **Privacy controls.** Limit how long a provider may keep your data, leave out providers that train on it, and choose the allowed providers per request.
 - **One API, every model.** Claude, DeepSeek, Mistral, Qwen, Llama, GPT-OSS, Kimi — all behind the same OpenAI-compatible interface.
 - **Smart routing.** Sort by price, latency, throughput, or EUrouter's default health/price² score. Automatic failover across providers.
 - **Drop-in for n8n AI workflows.** Works as a sub-node for AI Agent, Basic LLM Chain, Question and Answer Chain, Summarization Chain, and any vector store.
@@ -50,14 +50,14 @@ One credential, used by both nodes. Includes optional [App Attribution](#app-att
 
 ## Installation
 
-### n8n Cloud / self-hosted UI
+### n8n Cloud and self-hosted
 
-1. Open **Settings → Community Nodes**
-2. Click **Install**
-3. Enter `n8n-nodes-eurouter`
-4. Acknowledge the risks and click **Install**
+The node is verified by n8n. The instance owner or an admin can install it from the editor:
 
-### Manual / Docker
+1. Open the nodes panel and search for **EUrouter**
+2. Select **EUrouter Chat Model**, then **Install node**
+
+### Manual or Docker
 
 ```bash
 npm install n8n-nodes-eurouter
@@ -75,7 +75,7 @@ For Docker, mount the package into your custom extensions directory or use the [
 4. Connect it to the **Language Model** input of an AI Agent or Chain
 5. Pick a model from the dropdown (the list is fetched live)
 
-That's it. The credential test calls `GET /credits`, so invalid keys fail immediately instead of producing a false success.
+That's it. n8n checks the key when you save it and shows an error if it is wrong.
 
 ---
 
@@ -104,16 +104,16 @@ That's it. The credential test calls `GET /credits`, so invalid keys fail immedi
                                        model: mistral-large-3
 ```
 
-### Strict EU-only inference
+### Only EU-owned hosts in the EU
 
 In the **Provider Routing & Privacy** options of the Chat Model node:
 
-- **Data Residency:** `EEA`
+- **Data Residency:** `European Union`
 - **EU-Owned Providers Only:** `true`
 - **Max Data Retention (Days):** `0`
 - **Data Collection:** `Deny`
 
-Every request is now guaranteed to hit an EEA-headquartered provider, with zero retention and no training-data opt-in.
+EUrouter then uses only hosts that meet all four. If a model has no such host, the request is refused. `mistral-large-3` has one, Claude and GPT models don't.
 
 ---
 
@@ -139,11 +139,11 @@ These map to EUrouter's [`provider` request parameters](https://www.eurouter.ai/
 | Option | Description |
 |---|---|
 | **Sort By** | `price`, `latency`, `throughput`, or default (health / price²) |
-| **Provider Order** | Comma-separated provider slugs to try in priority order — e.g. `scaleway,nebius,tensorix` |
+| **Provider Order** | Comma-separated provider slugs to try in priority order — e.g. `scaleway,ovhcloud,ionos` |
 | **Only Use Providers** | Whitelist. Comma-separated slugs. |
 | **Ignore Providers** | Blacklist. Comma-separated slugs. |
 | **Allow Fallbacks** | If `false`, fail instead of trying another provider on error |
-| **Data Residency** | `eu`, `eea`, `de`, `fr`, or any-EU (default) |
+| **Data Residency** | `eu`, `de`, `fr`, or anywhere in Europe (default) |
 | **EU-Owned Providers Only** | Restrict to providers headquartered in the EEA |
 | **Max Data Retention (Days)** | `0` for zero retention, `-1` for no cap |
 | **Data Collection** | `allow` or `deny` providers from using your data for training |
@@ -192,12 +192,6 @@ Just fill in the fields when you create the credential. Leave them blank to keep
 
 ---
 
-## Self-hosting EUrouter
-
-The credential's **Base URL** is hidden by default and points at `https://api.eurouter.ai/api/v1`. If you're running a self-hosted EUrouter instance, edit the credential type to expose the field, or set it programmatically.
-
----
-
 ## Troubleshooting
 
 **The model dropdown is empty.**
@@ -219,8 +213,7 @@ Check that you've set **App URL** and **App Title** in the credential. Without t
 
 ## Compatibility
 
-- **n8n:** ≥ 1.0
-- **Node.js:** ≥ 20.15
+- **n8n:** a version that includes n8n's AI node SDK, so 2.16 or newer. Last tested with 2.50.21.
 - **n8n nodes API version:** 1
 
 This node uses n8n's official AI node SDK for chat models and sends OpenAI-compatible requests for embeddings, so it behaves like the rest of n8n's AI ecosystem without depending on direct `@langchain/openai` imports.

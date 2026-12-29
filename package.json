@@ -1,7 +1,7 @@
 {
 	"name": "n8n-nodes-eurouter",
-	"version": "1.2.1",
-	"description": "n8n community node for EUrouter — the European AI gateway with 100+ EU-hosted, GDPR-friendly models",
+	"version": "1.2.2",
+	"description": "n8n community node for EUrouter, a European AI gateway: one API for 170+ AI models, with every request handled in Europe",
 	"license": "MIT",
 	"homepage": "https://www.eurouter.ai",
 	"keywords": [

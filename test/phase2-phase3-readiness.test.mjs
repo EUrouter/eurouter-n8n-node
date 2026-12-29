@@ -51,11 +51,12 @@ test('Phase 3 removes direct @langchain/openai imports from the node sources', (
 test('Credential validation uses an auth-protected endpoint and surfaces invalid keys', () => {
 	const credentials = readFileSync(credentialPath, 'utf8');
 
-	assert.match(credentials, /url:\s*'\/credits'/);
+	assert.match(credentials, /url:\s*'\/key'/);
 	assert.match(credentials, /type:\s*'responseCode'/);
 	assert.match(credentials, /value:\s*200/);
 	assert.match(credentials, /message:\s*'Invalid API key'/);
 	assert.doesNotMatch(credentials, /url:\s*'\/models'/);
+	assert.doesNotMatch(credentials, /url:\s*'\/credits'/);
 });
 
 test('PR 13 UX additions remain present on top of the issue-work architecture', () => {
@@ -74,4 +75,9 @@ test('PR 13 UX additions remain present on top of the issue-work architecture', 
 	assert.match(embeddingsNode, /displayName:\s*'Embedding Options'/);
 	assert.match(embeddingsNode, /displayName:\s*'Provider Routing & Privacy'/);
 	assert.match(embeddingsNode, /createEUrouterDefaultHeaders\(credentials\)/);
+});
+
+test('Neither node offers the EEA residency option, which the API always refuses', () => {
+	assert.doesNotMatch(readFileSync(chatNodePath, 'utf8'), /value:\s*'eea'/);
+	assert.doesNotMatch(readFileSync(embeddingsNodePath, 'utf8'), /value:\s*'eea'/);
 });

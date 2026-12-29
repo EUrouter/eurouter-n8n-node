@@ -8,6 +8,7 @@ import {
 } from 'n8n-workflow';
 import {
 	buildChatAdditionalParams,
+	CHAT_MODELS_ONLY,
 	createEUrouterDefaultHeaders,
 	type EUrouterChatRouting,
 	type EUrouterCredentialData,
@@ -22,7 +23,7 @@ export class EUrouterChatModel implements INodeType {
 		group: ['transform'],
 		version: [1],
 		description:
-			'The European AI gateway. 100+ models, all served from EU infrastructure with GDPR-friendly defaults.',
+			'One API for 170+ AI models, handled in Europe',
 		defaults: {
 			name: 'EUrouter Chat Model',
 		},
@@ -59,7 +60,7 @@ export class EUrouterChatModel implements INodeType {
 		properties: [
 			{
 				displayName:
-					'Every request is routed through European infrastructure by default. Use the <b>Provider Routing & Privacy</b> options below to lock down to a specific country, EU-owned providers only, zero data retention, or no training-data collection.',
+					'Every request is handled in Europe. Use the <b>Provider Routing & Privacy</b> options below to lock down to a specific country, EU-owned providers only, zero data retention, or no training-data collection.',
 				name: 'eUrouterNotice',
 				type: 'notice',
 				default: '',
@@ -68,7 +69,7 @@ export class EUrouterChatModel implements INodeType {
 				displayName: 'Model',
 				name: 'model',
 				type: 'options',
-				description: 'Which EUrouter model to use. The list is fetched live from your account. <a href="https://www.eurouter.ai/models" target="_blank">Browse all models</a>.Tip: append <code>:floor</code> for cheapest, <code>:nitro</code> for fastest, or <code>:free</code> where available.',
+				description: 'Which EUrouter model to use. The list is fetched live and shows the models that can chat. <a href="https://www.eurouter.ai/models" target="_blank">Browse all models</a>. Tip: append <code>:floor</code> for cheapest, <code>:nitro</code> for fastest, or <code>:free</code> where available.',
 				typeOptions: {
 					loadOptions: {
 						routing: {
@@ -82,6 +83,12 @@ export class EUrouterChatModel implements INodeType {
 										type: 'rootProperty',
 										properties: {
 											property: 'data',
+										},
+									},
+									{
+										type: 'filter',
+										properties: {
+											pass: CHAT_MODELS_ONLY,
 										},
 									},
 									{
@@ -244,14 +251,9 @@ export class EUrouterChatModel implements INodeType {
 						description: 'Restrict inference to providers physically located in the chosen region',
 						options: [
 							{
-								name: 'Any EU (Default)',
+								name: 'Any in Europe (Default)',
 								value: '',
 								description: 'Any provider in EUrouter\'s European pool',
-							},
-							{
-								name: 'European Economic Area',
-								value: 'eea',
-								description: 'EU plus Iceland, Liechtenstein, and Norway',
 							},
 							{
 								name: 'European Union',
@@ -282,7 +284,7 @@ export class EUrouterChatModel implements INodeType {
 						name: 'ignore',
 						type: 'string',
 						default: '',
-						placeholder: 'nebius',
+						placeholder: 'aws-bedrock',
 						description:
 							'Comma-separated denylist of provider slugs. These providers are never used.',
 					},
@@ -309,7 +311,7 @@ export class EUrouterChatModel implements INodeType {
 						name: 'order',
 						type: 'string',
 						default: '',
-						placeholder: 'scaleway,nebius,tensorix',
+						placeholder: 'scaleway,ovhcloud,ionos',
 						description:
 							'Comma-separated provider slugs to try in priority order. See <a href="https://www.eurouter.ai/docs/concepts/providers" target="_blank">all providers</a>.',
 					},
