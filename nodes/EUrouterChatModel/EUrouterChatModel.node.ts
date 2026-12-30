@@ -8,6 +8,7 @@ import {
 } from 'n8n-workflow';
 import {
 	buildChatAdditionalParams,
+	CHAT_MODELS_ONLY,
 	createEUrouterDefaultHeaders,
 	type EUrouterChatRouting,
 	type EUrouterCredentialData,
@@ -22,7 +23,7 @@ export class EUrouterChatModel implements INodeType {
 		group: ['transform'],
 		version: [1],
 		description:
-			'The European AI gateway. 100+ models, all served from EU infrastructure with GDPR-friendly defaults.',
+			'One API for 170+ AI models, handled in Europe',
 		defaults: {
 			name: 'EUrouter Chat Model',
 		},
@@ -59,7 +60,7 @@ export class EUrouterChatModel implements INodeType {
 		properties: [
 			{
 				displayName:
-					'Every request is routed through European infrastructure by default. Use the <b>Provider Routing & Privacy</b> options below to lock down to a specific country, EU-owned providers only, zero data retention, or no training-data collection.',
+					'Every request is handled in Europe. Use the <b>Provider Routing & Privacy</b> options below to lock down to a specific country, EU-owned providers only, a retention limit, or no training-data collection.',
 				name: 'eUrouterNotice',
 				type: 'notice',
 				default: '',
@@ -68,7 +69,7 @@ export class EUrouterChatModel implements INodeType {
 				displayName: 'Model',
 				name: 'model',
 				type: 'options',
-				description: 'Which EUrouter model to use. The list is fetched live from your account. <a href="https://www.eurouter.ai/models" target="_blank">Browse all models</a>.Tip: append <code>:floor</code> for cheapest, <code>:nitro</code> for fastest, or <code>:free</code> where available.',
+				description: 'Which EUrouter model to use. The list is fetched live and shows the models that can chat. <a href="https://www.eurouter.ai/models" target="_blank">Browse all models</a>. Tip: switch the field to Expression to add <code>:floor</code> (cheapest) or <code>:nitro</code> (fastest) to a model name.',
 				typeOptions: {
 					loadOptions: {
 						routing: {
@@ -82,6 +83,12 @@ export class EUrouterChatModel implements INodeType {
 										type: 'rootProperty',
 										properties: {
 											property: 'data',
+										},
+									},
+									{
+										type: 'filter',
+										properties: {
+											pass: CHAT_MODELS_ONLY,
 										},
 									},
 									{
@@ -244,19 +251,15 @@ export class EUrouterChatModel implements INodeType {
 						description: 'Restrict inference to providers physically located in the chosen region',
 						options: [
 							{
-								name: 'Any EU (Default)',
+								name: 'Any in Europe (Default)',
 								value: '',
 								description: 'Any provider in EUrouter\'s European pool',
 							},
 							{
-								name: 'European Economic Area',
-								value: 'eea',
-								description: 'EU plus Iceland, Liechtenstein, and Norway',
-							},
-							{
 								name: 'European Union',
 								value: 'eu',
-								description: 'EU member states only',
+								description:
+									'Hosts in EUrouter\'s EU region. Some may also process data in Norway, Iceland, Liechtenstein or Switzerland.',
 							},
 							{
 								name: 'France Only',
@@ -282,9 +285,9 @@ export class EUrouterChatModel implements INodeType {
 						name: 'ignore',
 						type: 'string',
 						default: '',
-						placeholder: 'nebius',
+						placeholder: 'aws-bedrock',
 						description:
-							'Comma-separated denylist of provider slugs. These providers are never used.',
+							'Comma-separated provider slugs to leave out. An unknown name has no effect, so <a href="https://www.eurouter.ai/docs/guides/organization-policy#find-a-providers-slug" target="_blank">look up the exact slug</a> first.',
 					},
 					{
 						displayName: 'Max Data Retention (Days)',
@@ -293,7 +296,7 @@ export class EUrouterChatModel implements INodeType {
 						default: -1,
 						typeOptions: { minValue: -1 },
 						description:
-							'Maximum number of days a provider may retain your request data. Use <code>0</code> for zero-retention providers only, <code>-1</code> for no limit.',
+							'Maximum number of days a provider may retain your request data. <code>0</code> uses EUrouter\'s zero-retention flag. Some flagged providers still keep prompts for a short time, so check the provider\'s page. Use <code>-1</code> for no limit.',
 					},
 					{
 						displayName: 'Only Use Providers',
@@ -302,16 +305,16 @@ export class EUrouterChatModel implements INodeType {
 						default: '',
 						placeholder: 'mistral,scaleway',
 						description:
-							'Comma-separated allowlist of provider slugs. EUrouter will fail rather than route outside this list.',
+							'Comma-separated allowlist of provider slugs. EUrouter will fail rather than route outside this list. Empty means no limit.',
 					},
 					{
 						displayName: 'Provider Order',
 						name: 'order',
 						type: 'string',
 						default: '',
-						placeholder: 'scaleway,nebius,tensorix',
+						placeholder: 'scaleway,ovhcloud,ionos',
 						description:
-							'Comma-separated provider slugs to try in priority order. See <a href="https://www.eurouter.ai/docs/concepts/providers" target="_blank">all providers</a>.',
+							'Comma-separated provider slugs to try in priority order. <a href="https://www.eurouter.ai/docs/guides/organization-policy#find-a-providers-slug" target="_blank">Find a slug</a>.',
 					},
 					{
 						displayName: 'Sort By',
@@ -378,11 +381,11 @@ export class EUrouterChatModel implements INodeType {
 			defaultHeaders: createEUrouterDefaultHeaders(credentials),
 			frequencyPenalty: options.frequencyPenalty,
 			maxTokens:
-				options.maxTokens !== undefined && options.maxTokens >= 0 ? options.maxTokens : undefined,
+				options.maxTokens !== undefined && options.maxTokens > 0 ? options.maxTokens : undefined,
 			maxRetries: options.maxRetries ?? 2,
 			presencePenalty: options.presencePenalty,
 			temperature: options.temperature,
-			timeout: options.timeout,
+			timeout: options.timeout ?? 360000,
 			topP: options.topP,
 			additionalParams:
 				Object.keys(additionalParams).length > 0 ? additionalParams : undefined,

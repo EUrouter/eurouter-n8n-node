@@ -27,7 +27,7 @@ export class EUrouterApi implements ICredentialType {
 		},
 		{
 			displayName:
-				'<b>App Attribution</b> (optional)<br/>By default, every request from this node is attributed to <b>n8n</b> in EUrouter analytics. If you are embedding n8n inside your own product, you can override the attribution below to track usage under your own brand. <a href="https://www.eurouter.ai/docs/concepts/app-attribution" target="_blank">Learn more</a>.',
+				'<b>App Attribution</b> (optional): requests count as <b>n8n</b> in EUrouter\'s public app rankings. If you set your own App URL and App Title, your app can appear there. Leave the fields empty if you don\'t want that. <a href="https://www.eurouter.ai/docs/concepts/app-attribution" target="_blank">Learn more</a>.',
 			name: 'attributionNotice',
 			type: 'notice',
 			default: '',
@@ -48,7 +48,7 @@ export class EUrouterApi implements ICredentialType {
 			default: '',
 			placeholder: 'n8n',
 			description:
-				'Overrides the <code>X-EUrouter-Title</code> header. Leave empty to attribute requests to n8n.',
+				'Overrides the <code>X-EUrouter-Title</code> header. Used only together with an App URL.',
 		},
 		{
 			displayName: 'App Categories',
@@ -63,7 +63,7 @@ export class EUrouterApi implements ICredentialType {
 			displayName: 'Base URL',
 			name: 'url',
 			type: 'hidden',
-			default: 'https://api.eurouter.ai/api/v1',
+			default: 'https://api.eurouter.ai/v1',
 		},
 	];
 
@@ -79,15 +79,16 @@ export class EUrouterApi implements ICredentialType {
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL: '={{ $credentials.url }}',
-			url: '/credits',
+			url: '/key',
 			method: 'GET',
 		},
 		rules: [
 			{
-				type: 'responseCode',
+				type: 'responseSuccessBody',
 				properties: {
-					value: 200,
-					message: 'Invalid API key',
+					key: 'data.type',
+					value: 'management',
+					message: 'This is a management key. Use an inference key to call models.',
 				},
 			},
 		],

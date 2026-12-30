@@ -56,6 +56,12 @@ export interface EUrouterEmbeddingsClientOptions {
 	request: (request: EUrouterEmbeddingsRequest) => Promise<EUrouterEmbeddingsResponse>;
 }
 
+export const CHAT_MODELS_ONLY =
+	'={{!$responseItem.supported_api_endpoints || $responseItem.supported_api_endpoints.includes("chat.completions")}}';
+
+export const EMBEDDING_MODELS_ONLY =
+	'={{!$responseItem.supported_api_endpoints || $responseItem.supported_api_endpoints.includes("embeddings")}}';
+
 const DEFAULT_HEADERS = {
 	'HTTP-Referer': 'https://n8n.io',
 	'X-EUrouter-Title': 'n8n',
@@ -65,9 +71,13 @@ const DEFAULT_HEADERS = {
 export function createEUrouterDefaultHeaders(
 	credentials?: Pick<EUrouterCredentialData, 'appUrl' | 'appTitle' | 'appCategories'>,
 ): Record<string, string> {
+	const customAppUrl = normalizeHeaderValue(credentials?.appUrl, '');
+
 	return {
-		'HTTP-Referer': normalizeHeaderValue(credentials?.appUrl, DEFAULT_HEADERS['HTTP-Referer']),
-		'X-EUrouter-Title': normalizeHeaderValue(credentials?.appTitle, DEFAULT_HEADERS['X-EUrouter-Title']),
+		'HTTP-Referer': customAppUrl || DEFAULT_HEADERS['HTTP-Referer'],
+		'X-EUrouter-Title': customAppUrl
+			? normalizeHeaderValue(credentials?.appTitle, DEFAULT_HEADERS['X-EUrouter-Title'])
+			: DEFAULT_HEADERS['X-EUrouter-Title'],
 		'X-EUrouter-Categories': normalizeHeaderValue(
 			credentials?.appCategories,
 			DEFAULT_HEADERS['X-EUrouter-Categories'],
@@ -101,7 +111,7 @@ export class EUrouterEmbeddingsClient {
 	constructor(options: EUrouterEmbeddingsClientOptions) {
 		this.options = options;
 		this.batchSize =
-			options.batchSize !== undefined && options.batchSize > 0 ? options.batchSize : 512;
+			options.batchSize !== undefined && options.batchSize > 0 ? options.batchSize : 16;
 	}
 
 	async embedDocuments(documents: string[]): Promise<number[][]> {
@@ -148,7 +158,7 @@ export class EUrouterEmbeddingsClient {
 	}
 
 	private normalizeInputs(documents: string[]): string[] {
-		if (!this.options.stripNewLines) {
+		if (this.options.stripNewLines === false) {
 			return documents;
 		}
 
@@ -174,7 +184,11 @@ function buildProviderParams(routing: EUrouterChatRouting): Record<string, unkno
 
 	if (routing.sort) provider.sort = routing.sort;
 	if (routing.order) provider.order = splitProviderList(routing.order);
-	if (routing.only) provider.only = splitProviderList(routing.only);
+	if (routing.only) {
+		provider.only = splitProviderList(routing.only);
+
+		if (!provider.only) throw new Error('Only Use Providers has no provider name');
+	}
 	if (routing.ignore) provider.ignore = splitProviderList(routing.ignore);
 	if (routing.allowFallbacks === false) provider.allow_fallbacks = false;
 	if (routing.dataResidency) provider.data_residency = routing.dataResidency;
@@ -190,16 +204,16 @@ function buildProviderParams(routing: EUrouterChatRouting): Record<string, unkno
 function splitProviderList(value: string): string[] | undefined {
 	const items = value
 		.split(',')
-		.map((item) => item.trim())
+		.map((item) => item.trim().toLowerCase())
 		.filter((item) => item.length > 0);
 
 	return items.length > 0 ? items : undefined;
 }
 
 function normalizeHeaderValue(value: string | undefined, fallback: string): string {
-	const trimmedValue = value?.trim();
+	const headerSafeValue = value?.normalize('NFKD').replace(/[^\x20-\x7e]/g, '').trim();
 
-	return trimmedValue && trimmedValue.length > 0 ? trimmedValue : fallback;
+	return headerSafeValue || fallback;
 }
 
 function chunk<T>(items: T[], size: number): T[][] {

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+	CHAT_MODELS_ONLY,
+	EMBEDDING_MODELS_ONLY,
 	buildChatAdditionalParams,
 	createEUrouterDefaultHeaders,
 	EUrouterEmbeddingsClient,
@@ -130,7 +132,7 @@ test('EUrouterEmbeddingsClient includes provider routing in embedding requests',
 		routing: {
 			sort: 'latency',
 			only: 'mistral, scaleway',
-			dataResidency: 'eea',
+			dataResidency: 'eu',
 			euOwned: true,
 			maxRetentionDays: 0,
 			dataCollection: 'deny',
@@ -152,10 +154,99 @@ test('EUrouterEmbeddingsClient includes provider routing in embedding requests',
 		provider: {
 			sort: 'latency',
 			only: ['mistral', 'scaleway'],
-			data_residency: 'eea',
+			data_residency: 'eu',
 			eu_owned: true,
 			max_retention_days: 0,
 			data_collection: 'deny',
 		},
 	});
+});
+
+function idsKept(filter, models) {
+	const expression = filter.replace(/^=\{\{/, '').replace(/\}\}$/, '');
+	const keeps = new Function('$responseItem', `return ${expression}`);
+
+	return models.filter((model) => keeps(model)).map((model) => model.id);
+}
+
+const MODELS = [
+	{ id: 'mistral-large-3', supported_api_endpoints: ['chat.completions', 'responses'] },
+	{ id: 'bge-m3', supported_api_endpoints: ['embeddings'] },
+	{ id: 'bge-reranker-v2-m3', supported_api_endpoints: ['rerank'] },
+	{ id: 'openai/whisper-large-v3', supported_api_endpoints: ['audio.transcriptions'] },
+];
+
+test('The chat model list keeps only models that can chat', () => {
+	assert.deepEqual(idsKept(CHAT_MODELS_ONLY, MODELS), ['mistral-large-3']);
+});
+
+test('The embedding model list keeps only models that can embed', () => {
+	assert.deepEqual(idsKept(EMBEDDING_MODELS_ONLY, MODELS), ['bge-m3']);
+});
+
+test('A saved EEA choice is never widened to another region', () => {
+	assert.deepEqual(buildChatAdditionalParams({ routing: { dataResidency: 'eea' } }), {
+		provider: { data_residency: 'eea' },
+	});
+});
+
+test('Provider names work in any letter case', () => {
+	assert.deepEqual(buildChatAdditionalParams({ routing: { ignore: 'AWS-Bedrock, Mistral' } }), {
+		provider: { ignore: ['aws-bedrock', 'mistral'] },
+	});
+});
+
+test('EUrouterEmbeddingsClient sends at most 16 documents per request by default', async () => {
+	const batchSizes = [];
+	const client = new EUrouterEmbeddingsClient({
+		model: 'bge-m3',
+		request: async ({ body }) => {
+			batchSizes.push(body.input.length);
+			return { data: body.input.map(() => ({ embedding: [0.1] })) };
+		},
+	});
+
+	await client.embedDocuments(Array.from({ length: 20 }, (_, index) => `Document ${index}`));
+
+	assert.deepEqual(batchSizes, [16, 4]);
+});
+
+test('EUrouterEmbeddingsClient strips new lines unless the option is turned off', async () => {
+	const inputs = [];
+	const request = async ({ body }) => {
+		inputs.push(...body.input);
+		return { data: [{ embedding: [0.1] }] };
+	};
+
+	await new EUrouterEmbeddingsClient({ model: 'bge-m3', request }).embedQuery('first\nline');
+	await new EUrouterEmbeddingsClient({ model: 'bge-m3', stripNewLines: false, request }).embedQuery(
+		'first\nline',
+	);
+
+	assert.deepEqual(inputs, ['first line', 'first\nline']);
+});
+
+test('A custom app title is sent only together with a custom app URL', () => {
+	const headers = createEUrouterDefaultHeaders({ appTitle: 'Client portal' });
+
+	assert.equal(headers['HTTP-Referer'], 'https://n8n.io');
+	assert.equal(headers['X-EUrouter-Title'], 'n8n');
+});
+
+test('App attribution headers contain only characters that HTTP headers accept', () => {
+	const headers = createEUrouterDefaultHeaders({
+		appUrl: 'https://portal.example.com',
+		appTitle: 'Asystent Łódź 助手',
+	});
+
+	assert.equal(headers['X-EUrouter-Title'], 'Asystent odz');
+	assert.doesNotThrow(() => new Headers(headers));
+});
+
+test('An allowlist without a provider name is refused instead of ignored', () => {
+	assert.throws(
+		() => buildChatAdditionalParams({ routing: { only: ' , ' } }),
+		/Only Use Providers has no provider name/,
+	);
+	assert.deepEqual(buildChatAdditionalParams({ routing: { only: '' } }), {});
 });
